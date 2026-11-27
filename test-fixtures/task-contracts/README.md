@@ -1,0 +1,8 @@
+# Vendored task-contract fixtures
+
+`text-to-speech.json` is a byte-identical copy of `contracts/fixtures/task-contracts/text-to-speech.json` from
+the inderun repository (https://github.com/independo-gmbh/inderun) at tag `v0.7.0` (contract 1.1).
+
+This is the **one** copy in this repository. The Vitest conformance test (`src/conformance.test.ts`) and the
+Android and iOS native tests all read it from here; do not duplicate it. Refresh it by copying the file again from
+a newer inderun tag and updating the tag above. Not published: it sits outside the npm `files` allowlist.
