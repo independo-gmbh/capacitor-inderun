@@ -111,13 +111,6 @@ final class IndeRunCapacitorSpeechTests: XCTestCase {
         XCTAssertFalse(custom.contains("apple_system_speech"))
     }
 
-    private let textPackage: [String: Any] = [
-        "id": "phi-mini",
-        "format": "onnx",
-        "tasks": ["text_to_text"],
-        "source": ["sourceType": "filesystem", "ref": "/nonexistent/inderun-capacitor-tests/phi-mini"]
-    ]
-
     /// The package a `coreai` entry runs: the speech package, marked as a Core AI one.
     private var coreAIPackage: [String: Any] {
         var package = speechPackage
@@ -125,34 +118,8 @@ final class IndeRunCapacitorSpeechTests: XCTestCase {
         return package
     }
 
-    private func assertRefusedAsNotLinked(_ json: [String: Any], file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertThrowsError(try makeRegistry(json), file: file, line: line) { error in
-            let contractError = toIndeRunException(error).toContractError()
-            XCTAssertEqual(contractError.errorClass, .Unavailable, file: file, line: line)
-            XCTAssertTrue(contractError.message.hasPrefix("ONNX Runtime is not linked on iOS"), contractError.message, file: file, line: line)
-        }
-    }
-
-    func testRefusesAnOnnxTextModelOnIOS() {
-        assertRefusedAsNotLinked(["onnx": ["modelPackage": textPackage]])
-    }
-
-    func testRefusesNeuralSpeechOnTheDefaultOnnxRuntime() {
-        assertRefusedAsNotLinked(["neuralSpeech": [["modelPackage": speechPackage]]])
-        assertRefusedAsNotLinked(["neuralSpeech": [["modelPackage": speechPackage, "runtime": "onnx"]]])
-    }
-
-    func testARefusedOnnxSpeechEntryReleasesTheRuntimesBuiltBeforeIt() throws {
-        let options = try decodeOptions([
-            "neuralSpeech": [["modelPackage": coreAIPackage, "runtime": "coreai"], ["modelPackage": speechPackage]]
-        ])
-        var released: [@Sendable () async -> Void] = []
-
-        XCTAssertThrowsError(
-            try IndeRunCapacitorBridge().makeRegistry(openAI: nil, neuralSpeech: options.neuralSpeech, release: { released = $0 })
-        )
-        XCTAssertEqual(released.count, 1)
-    }
+    // The ONNX entries (text, and speech on the default runtime) are covered with fake factories
+    // in IndeRunCapacitorOnnxTests.
 
     func testRegistersNoOnnxTextProviderUnlessAsked() throws {
         XCTAssertFalse(providerIds(try makeRegistry([:])).contains("local.onnx.genai.apple"))

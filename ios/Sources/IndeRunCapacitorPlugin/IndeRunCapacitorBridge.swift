@@ -430,13 +430,17 @@ final class IndeRunCapacitorBridge {
         }
     }
 
-    /// - Parameter release: What happens to the runtimes already built when a later step throws;
-    ///   a test seam, the default closes them in the background.
+    /// - Parameters:
+    ///   - onnxFactories: The ONNX factories the app installed (`IndeRunCapacitorOnnx`), read once
+    ///     for the whole registry.
+    ///   - release: What happens to the runtimes already built when a later step throws; a test
+    ///     seam, the default closes them in the background.
     func makeRegistry(
         openAI: OpenAIProviderBootstrapOptions?,
         onnx: OnnxBootstrapOptions? = nil,
         systemSpeech: SystemSpeechBootstrapOptions? = nil,
         neuralSpeech: [NeuralSpeechBootstrapOptions]? = nil,
+        onnxFactories: IndeRunCapacitorOnnx.Factories = IndeRunCapacitorOnnx.installed,
         release: ([@Sendable () async -> Void]) -> Void = IndeRunCapacitorBridge.releaseInBackground
     ) throws -> BridgedRegistry {
         let registry = ProviderRegistry()
@@ -464,8 +468,23 @@ final class IndeRunCapacitorBridge {
 
         // Everything built from here holds a model: a throw releases what was built so far.
         do {
-            if onnx != nil {
-                throw onnxNotLinked("onnx")
+            if let onnx {
+                // ONNX Runtime is the app's to link (inderun-onnx-swift), so the app's factory builds
+                // the provider. Whatever loads the model, the returned closer releases it, so it is
+                // the bridge's to call.
+                guard let makeText = onnxFactories.text else {
+                    throw onnxNotLinked(entry: "onnx", factory: "text")
+                }
+                let built = try makeText(
+                    IndeRunCapacitorOnnx.TextOptions(
+                        id: onnx.id,
+                        modelPackage: onnx.modelPackage,
+                        timeout: onnx.timeoutMs.map { .milliseconds($0) }
+                    )
+                )
+                // Owned before registering, so a refused registration still closes it.
+                owned.append(built.close)
+                try registry.register(built.provider)
             }
 
             // Opt-in (ADR 018): the router probes every registered provider on every request, so
@@ -475,7 +494,7 @@ final class IndeRunCapacitorBridge {
             }
 
             for entry in neuralSpeech ?? [] {
-                let (provider, close) = try makeNeuralSpeechProvider(entry)
+                let (provider, close) = try makeNeuralSpeechProvider(entry, onnxRuntime: onnxFactories.speech)
                 // Owned before registering, so a refused registration still closes it.
                 owned.append(close)
                 try registry.register(provider, options: ProviderRegistrationOptions(autoDownload: entry.autoDownload ?? false))
@@ -490,17 +509,27 @@ final class IndeRunCapacitorBridge {
 
     /// One provider, with the closer that releases its loaded model when the configuration closes.
     ///
-    /// `onnx` is refused: ONNX Runtime is not linked on iOS. `coreai` goes through `makeCoreAINeuralSpeechProvider(options:)`, whose
+    /// `onnx` wraps the runtime the app's `IndeRunCapacitorOnnx` speech factory builds; the provider
+    /// does not own an injected runtime, so the closer closes the runtime. Without the factory the
+    /// entry is refused. `coreai` goes through `makeCoreAINeuralSpeechProvider(options:)`, whose
     /// provider builds and owns its runtime, so the closer closes the provider. Below iOS 27, or in
     /// a build without the Core AI SDK, the runtime reports itself unavailable and routing skips
     /// the provider; the bridge does not check the OS.
     private func makeNeuralSpeechProvider(
-        _ entry: NeuralSpeechBootstrapOptions
+        _ entry: NeuralSpeechBootstrapOptions,
+        onnxRuntime: IndeRunCapacitorOnnx.SpeechRuntimeFactory?
     ) throws -> (NeuralSpeechProvider, @Sendable () async -> Void) {
         let timeout: Duration? = entry.timeoutMs.map { .milliseconds($0) }
         switch entry.runtime ?? "onnx" {
         case "onnx":
-            throw onnxNotLinked("neuralSpeech with runtime \"onnx\"")
+            guard let onnxRuntime else {
+                throw onnxNotLinked(entry: "neuralSpeech with runtime \"onnx\" (the default)", factory: "speech")
+            }
+            let runtime = try onnxRuntime()
+            let provider = NeuralSpeechProvider(
+                options: NeuralSpeechProviderOptions(id: entry.id, modelPackage: entry.modelPackage, runtime: runtime, timeout: timeout)
+            )
+            return (provider, { await runtime.close() })
         case "coreai":
             let provider = makeCoreAINeuralSpeechProvider(
                 options: CoreAINeuralSpeechProviderOptions(id: entry.id, modelPackage: entry.modelPackage, timeout: timeout)
@@ -511,12 +540,14 @@ final class IndeRunCapacitorBridge {
         }
     }
 
-    /// The refusal for an ONNX entry on iOS: inderun 0.6 no longer ships ONNX Runtime in its Swift
-    /// package, and dropping the entry would leave the app routing as if it had a provider it never got.
-    private func onnxNotLinked(_ entry: String) -> IndeRunException {
+    /// The refusal for an ONNX entry the app installed no factory for: inderun 0.6 no longer ships
+    /// ONNX Runtime in its Swift package, and dropping the entry would leave the app routing as if it
+    /// had a provider it never got.
+    private func onnxNotLinked(entry: String, factory: String) -> IndeRunException {
         createUnavailable(
-            message: "ONNX Runtime is not linked on iOS, so \(entry) cannot be configured. " +
-                "inderun 0.6 moved it into the separate inderun-onnx-swift package."
+            message: "ONNX Runtime is not linked on iOS, so \(entry) cannot be configured: add the " +
+                "inderun-onnx-swift package and install the IndeRunCapacitorOnnx \(factory) factory " +
+                "(see the README, \"ONNX on iOS\")."
         )
     }
 
