@@ -99,14 +99,14 @@ supports 15.0"*.
 
 ## Supported IndeRun Version
 
-This release tracks <!-- version:inderun-version -->**IndeRun 0.5.0**<!-- /version --> on all three platforms:
+This release tracks <!-- version:inderun-version -->**IndeRun 0.6.0**<!-- /version --> on all three platforms:
 
 <!-- version:supported-table -->
 | Platform | Artifact | Constraint |
 |----------|----------|------------|
-| Web      | `@independo/inderun-web`, `@independo/inderun-contracts` | `0.5.0` (exact) |
-| iOS      | `inderun` SwiftPM package | `.upToNextMinor(from: "0.5.0")` |
-| Android  | `app.independo.inderun:inderun-*` | `0.5.0` (exact) |
+| Web      | `@independo/inderun-web`, `@independo/inderun-contracts` | `0.6.0` (exact) |
+| iOS      | `inderun` SwiftPM package | `.upToNextMinor(from: "0.6.0")` |
+| Android  | `app.independo.inderun:inderun-*` | `0.6.0` (exact) |
 <!-- /version -->
 
 <!-- version:pin-policy -->
