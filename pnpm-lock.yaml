@@ -18,11 +18,11 @@ importers:
         specifier: ^8.0.0
         version: 8.5.3
       '@independo/inderun-contracts':
-        specifier: 0.5.0
-        version: 0.5.0
+        specifier: 0.6.0
+        version: 0.6.0
       '@independo/inderun-web':
-        specifier: 0.5.0
-        version: 0.5.0
+        specifier: 0.6.0
+        version: 0.6.0
     devDependencies:
       '@saithodev/semantic-release-backmerge':
         specifier: ^4.0.1
@@ -237,16 +237,16 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@independo/inderun-contracts@0.5.0':
-    resolution: {integrity: sha512-IoldQCZJSgYBsMkA1gwVBsYxufRvpQRh81gwstNtlJK8OY+ZHwnAAvkRBD2ddLQAcN7IIncsvAb9U/PA+byYWw==}
+  '@independo/inderun-contracts@0.6.0':
+    resolution: {integrity: sha512-XUttHqoTfRm/0fqiZf3JkpmwL6c65LiiVghUKoOh2rZ5dD/YnTpatR61i383Lm23b9cWXjGjjRwmshPtVvD3TA==}
     engines: {node: '>=24'}
 
-  '@independo/inderun-route-core-wasm@0.5.0':
-    resolution: {integrity: sha512-O04iqJU/nXV6Uy2PGogrUZlNylmJ6wUPGqMvco+xpSWXpqekMbx8gSzx0q/CsaHrLfHdXZmkkvpouRY498eNbg==}
+  '@independo/inderun-route-core-wasm@0.6.0':
+    resolution: {integrity: sha512-K1xs/fqWt0UmvptIA1+TkW/r6GDcqiG/c0bE0WJGHGyjU8GfKhM4StuIdRGmBgkyxwEvOtBTkIwDi8NiYtop0A==}
     engines: {node: '>=24'}
 
-  '@independo/inderun-web@0.5.0':
-    resolution: {integrity: sha512-tuzIspGESY15VXjmh0+4jh4cG+mpt71Q5wFLkeF7UpfTu6Vv+jR4BFFkpz3xGHg2LjVJZBTbGjbQfA3r3l+46Q==}
+  '@independo/inderun-web@0.6.0':
+    resolution: {integrity: sha512-5n4n/6LVkZ0tZ6bU+nkc+jJ0adgS+wpkaqZL71AYdnXZD71KQvnU+qiIJ30vlRGjo72T+t3uhowE4GtAmhhmqQ==}
     engines: {node: '>=24'}
     peerDependencies:
       '@huggingface/transformers': ^4.0.0
@@ -1473,6 +1473,7 @@ packages:
   marked-terminal@7.3.0:
     resolution: {integrity: sha512-t4rBvPsHc57uE/2nJOLmMbZCQ4tgAccAED3ngXQqW6g+TxA488JzJ+FK3lQkzBQOI1mRV/r/Kq+1ZlJ4D0owQw==}
     engines: {node: '>=16.0.0'}
+    deprecated: Contains a bug, please upgrade to 7.3.1
     peerDependencies:
       marked: '>=1 <16'
 
@@ -2472,16 +2473,16 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@independo/inderun-contracts@0.5.0':
+  '@independo/inderun-contracts@0.6.0':
     dependencies:
       ajv: 8.20.0
 
-  '@independo/inderun-route-core-wasm@0.5.0': {}
+  '@independo/inderun-route-core-wasm@0.6.0': {}
 
-  '@independo/inderun-web@0.5.0':
+  '@independo/inderun-web@0.6.0':
     dependencies:
-      '@independo/inderun-contracts': 0.5.0
-      '@independo/inderun-route-core-wasm': 0.5.0
+      '@independo/inderun-contracts': 0.6.0
+      '@independo/inderun-route-core-wasm': 0.6.0
 
   '@jridgewell/resolve-uri@3.1.2': {}
 

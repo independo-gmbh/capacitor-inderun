@@ -37,7 +37,7 @@ let package = Package(
         // android/build.gradle.kts stay pinned, which is exactly the three-platform
         // drift the versioning policy forbids. Both operators exclude prereleases:
         // tracking a `-dev.N` again requires going back to `exact:`.
-        .package(url: "https://github.com/independo-gmbh/inderun.git", .upToNextMinor(from: "0.5.0"))
+        .package(url: "https://github.com/independo-gmbh/inderun.git", .upToNextMinor(from: "0.6.0"))
     ],
     targets: [
         .target(
@@ -49,7 +49,10 @@ let package = Package(
                 .product(name: "IndeRunAppleProviders", package: "IndeRun"),
                 .product(name: "IndeRunOpenAIProviders", package: "IndeRun"),
                 .product(name: "IndeRunNeuralSpeech", package: "IndeRun"),
-                .product(name: "IndeRunOnnxProviders", package: "IndeRun"),
+                // No ONNX Runtime here: inderun 0.6 moved IndeRunOnnxProviders into the separate,
+                // opt-in inderun-onnx-swift package (independo-gmbh/inderun#313), so an outage of its
+                // upstream only breaks the apps that link it. Those apps install the
+                // `IndeRunCapacitorOnnx` factories; see README "ONNX on iOS".
                 // Builds to a stub on an Xcode without the Core AI SDK (iOS 27), where a `coreai`
                 // provider reports itself unavailable instead of failing the build.
                 .product(name: "IndeRunCoreAIProviders", package: "IndeRun")
