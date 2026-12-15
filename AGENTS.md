@@ -13,7 +13,8 @@
   are engine-owned, and providers that load a model keep it loaded in that engine. A new
   `configure()` closes the engine it replaces and then releases the providers and runtimes the
   bridge built for it (system speech, the ONNX text provider, neural speech runtimes and their loaded
-  models, the Core AI provider built by `makeCoreAINeuralSpeechProvider`); `close()`
+  models, the Core AI provider built by `makeCoreAINeuralSpeechProvider`; on iOS the ONNX pieces come
+  from the app's `IndeRunCapacitorOnnx` factories but are still the bridge's to close); `close()`
   and plugin teardown do the same. Upstream's `close()` closes no provider an app constructed, and
   for these the bridge is the app, so it keeps them next to the engine (`BridgedConfiguration` on
   both natives) and closes them after it. Do not go back to building an engine per call.
@@ -28,8 +29,14 @@
   `android/src/main/`, with `IndeRunStreamRegistry.kt` tracking live streaming runs) and
   `ios/Sources/IndeRunCapacitorPlugin/` (`IndeRunCapacitorPlugin.swift` is the Capacitor plugin
   surface, `IndeRunCapacitorBridge.swift` bridges to the native IndeRun Swift package,
-  `IndeRunCapacitorStreamRegistry.swift` is the iOS counterpart of the Kotlin registry). The SwiftPM
-  manifest is `Package.swift`.
+  `IndeRunCapacitorStreamRegistry.swift` is the iOS counterpart of the Kotlin registry,
+  `IndeRunCapacitorOnnx.swift` is the public opt-in hook through which an app that links
+  `inderun-onnx-swift` installs the ONNX text provider and neural speech runtime factories). The SwiftPM
+  manifest is `Package.swift`. It does **not** depend on ONNX Runtime: inderun 0.6 moved
+  `IndeRunOnnxProviders` into the separate `inderun-onnx-swift` package (independo-gmbh/inderun#313),
+  so an `onnx` entry or neural speech on the `onnx` runtime without an installed factory makes
+  `configure()` reject with `Unavailable` — never silently dropped. Do not add that package back as a
+  dependency here; Android and the web still link ONNX themselves.
 - Tests: `src/*.test.ts` (Vitest), `android/src/test/` (JVM unit tests), `ios/Tests/` (Swift
   Testing/XCTest). Build output goes to `dist/` — do not edit or commit it.
 - `example-app/` is an unpublished Capacitor app for device smoke-testing streaming. It is excluded

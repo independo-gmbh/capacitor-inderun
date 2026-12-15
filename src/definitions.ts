@@ -76,7 +76,10 @@ export interface SystemModelProviderBootstrapOptions {
  *
  * On iOS and Android this registers the platform's ONNX Runtime provider (default id
  * `local.onnx.genai.apple` or `local.onnx.genai.android`, or `id`). It loads the model on first
- * use and downloads nothing: the files have to be on the device already.
+ * use and downloads nothing: the files have to be on the device already. **On iOS** the app links
+ * ONNX Runtime itself: it adds the `inderun-onnx-swift` package and installs the
+ * `IndeRunCapacitorOnnx` text factory natively, or `configure()` rejects with `Unavailable` (README,
+ * "ONNX on iOS").
  * `timeoutMs` bounds a run until it commits; a request's `constraints.timeoutMs` wins.
  *
  * Two caveats for the web. The consumer has to install the
@@ -120,7 +123,9 @@ export interface SystemSpeechBootstrapOptions {
  * (`apple`, `android` or `web`) unless `id` is set, so one app can register several models side
  * by side. It plays through the platform's audio output and writes `audio/wav` artifacts.
  *
- * - `runtime` defaults to `"onnx"` (ONNX Runtime, every platform). `"coreai"` runs a
+ * - `runtime` defaults to `"onnx"` (ONNX Runtime, every platform). On iOS that needs the app's
+ *   native opt-in (the `inderun-onnx-swift` package and the `IndeRunCapacitorOnnx` speech factory),
+ *   or `configure()` rejects with `Unavailable` (README, "ONNX on iOS"). `"coreai"` runs a
  *   `format: "coreai"` package on Apple Core AI and is **iOS only**: its provider id defaults to
  *   `local.coreai.speech.apple:<modelPackage.id>`, below iOS 27 the provider reports itself
  *   unavailable and routing skips it, and preparing the model on a device needs the app's consent
@@ -145,7 +150,7 @@ export interface NeuralSpeechBootstrapOptions {
    * each file before loading it.
    */
   modelPackage: ModelPackage;
-  /** `"onnx"` (default, every platform) or `"coreai"` (iOS 27+ only). */
+  /** `"onnx"` (default, every platform; iOS needs the native ONNX opt-in) or `"coreai"` (iOS 27+ only). */
   runtime?: "onnx" | "coreai";
   /** Provider id. See the id rule above. */
   id?: string;

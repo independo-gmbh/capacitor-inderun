@@ -111,94 +111,21 @@ final class IndeRunCapacitorSpeechTests: XCTestCase {
         XCTAssertFalse(custom.contains("apple_system_speech"))
     }
 
-    func testRegistersOneNeuralProviderPerEntryUnderTheUpstreamId() throws {
-        let built = try makeRegistry([
-            "neuralSpeech": [
-                ["modelPackage": speechPackage],
-                ["modelPackage": speechPackage, "id": "speech.neural", "runtime": "onnx", "autoDownload": true]
-            ]
-        ])
-
-        let ids = providerIds(built)
-        XCTAssertTrue(ids.contains("local.onnx.speech.apple:articulino"))
-        XCTAssertTrue(ids.contains("speech.neural"))
-        XCTAssertEqual(built.registry.get(id: "speech.neural")?.describe().model, "articulino")
-        XCTAssertFalse(built.registry.allowsAutoDownload(id: "local.onnx.speech.apple:articulino"))
-        XCTAssertTrue(built.registry.allowsAutoDownload(id: "speech.neural"))
-        // One runtime per entry, each the bridge's to close.
-        XCTAssertEqual(built.owned.count, 2)
+    /// The package a `coreai` entry runs: the speech package, marked as a Core AI one.
+    private var coreAIPackage: [String: Any] {
+        var package = speechPackage
+        package["format"] = "coreai"
+        return package
     }
 
-    private let textPackage: [String: Any] = [
-        "id": "phi-mini",
-        "format": "onnx",
-        "tasks": ["text_to_text"],
-        "source": ["sourceType": "filesystem", "ref": "/nonexistent/inderun-capacitor-tests/phi-mini"]
-    ]
-
-    func testRegistersTheOnnxTextProviderUnderTheUpstreamId() throws {
-        let built = try makeRegistry(["onnx": ["modelPackage": textPackage]])
-
-        XCTAssertTrue(providerIds(built).contains("local.onnx.genai.apple"))
-        // The provider owns the runtime it built, so the provider is the bridge's to close.
-        XCTAssertEqual(built.owned.count, 1)
-    }
-
-    func testTheOnnxTextProviderIsClosedWithTheNeuralRuntimes() throws {
-        let built = try makeRegistry([
-            "onnx": ["modelPackage": textPackage],
-            "neuralSpeech": [["modelPackage": speechPackage]]
-        ])
-
-        XCTAssertEqual(built.owned.count, 2)
-    }
-
-    func testARefusedRegistrationAfterTheOnnxProviderReleasesIt() throws {
-        let options = try decodeOptions([
-            "onnx": ["modelPackage": textPackage],
-            "neuralSpeech": [["modelPackage": speechPackage, "runtime": "tflite"]]
-        ])
-        var released: [@Sendable () async -> Void] = []
-
-        XCTAssertThrowsError(
-            try IndeRunCapacitorBridge().makeRegistry(
-                openAI: nil,
-                onnx: options.onnx,
-                neuralSpeech: options.neuralSpeech,
-                release: { released = $0 }
-            )
-        )
-        XCTAssertEqual(released.count, 1)
-    }
-
-    func testReconfiguringWithOnnxHandsTheOldTextProviderBackToClose() async throws {
-        let bridge = IndeRunCapacitorBridge()
-        _ = try bridge.configure(options: ["onnx": ["modelPackage": textPackage]])
-
-        let replaced = try XCTUnwrap(try bridge.configure(options: ["onnx": ["modelPackage": textPackage]]))
-        XCTAssertNotNil(replaced.registry?.get(id: "local.onnx.genai.apple"))
-        await replaced.close()
-
-        // Closed once with its configuration; the new one still serves.
-        let providers = try await bridge.checkCapabilities()["providers"] as? [[String: Any]] ?? []
-        XCTAssertTrue(providers.contains { $0["providerId"] as? String == "local.onnx.genai.apple" })
-    }
-
-    func testRegistersTheOnnxTextProviderUnderAConfiguredId() throws {
-        let built = try makeRegistry(["onnx": ["modelPackage": textPackage, "id": "text.phi", "timeoutMs": 9_000]])
-
-        let ids = providerIds(built)
-        XCTAssertTrue(ids.contains("text.phi"))
-        XCTAssertFalse(ids.contains("local.onnx.genai.apple"))
-    }
+    // The ONNX entries (text, and speech on the default runtime) are covered with fake factories
+    // in IndeRunCapacitorOnnxTests.
 
     func testRegistersNoOnnxTextProviderUnlessAsked() throws {
         XCTAssertFalse(providerIds(try makeRegistry([:])).contains("local.onnx.genai.apple"))
     }
 
     func testRegistersACoreAIProviderUnderTheUpstreamId() throws {
-        var coreAIPackage = speechPackage
-        coreAIPackage["format"] = "coreai"
         let built = try makeRegistry([
             "neuralSpeech": [
                 ["modelPackage": coreAIPackage, "runtime": "coreai"],
@@ -215,8 +142,6 @@ final class IndeRunCapacitorSpeechTests: XCTestCase {
     }
 
     func testTheOwnedCloserClosesTheCoreAIRuntime() async throws {
-        var coreAIPackage = speechPackage
-        coreAIPackage["format"] = "coreai"
         let built = try makeRegistry(["neuralSpeech": [["modelPackage": coreAIPackage, "runtime": "coreai"]]])
         let provider = try XCTUnwrap(built.registry.get(id: "local.coreai.speech.apple:articulino"))
 
@@ -242,9 +167,9 @@ final class IndeRunCapacitorSpeechTests: XCTestCase {
     func testReleasesTheRuntimesAlreadyBuiltWhenALaterEntryIsRefused() throws {
         let options = try decodeOptions([
             "neuralSpeech": [
-                ["modelPackage": speechPackage],
+                ["modelPackage": coreAIPackage, "runtime": "coreai"],
                 // The same id again: registering it throws after the first runtime exists.
-                ["modelPackage": speechPackage]
+                ["modelPackage": coreAIPackage, "runtime": "coreai"]
             ]
         ])
         var released: [@Sendable () async -> Void] = []
@@ -305,10 +230,10 @@ final class IndeRunCapacitorSpeechTests: XCTestCase {
 
     func testAConfigurationWithNeuralSpeechHandsItsRuntimeBackToClose() async throws {
         let bridge = IndeRunCapacitorBridge()
-        _ = try bridge.configure(options: ["neuralSpeech": [["modelPackage": speechPackage]]])
+        _ = try bridge.configure(options: ["neuralSpeech": [["modelPackage": coreAIPackage, "runtime": "coreai"]]])
 
         let replaced = try XCTUnwrap(try bridge.configure(options: ["systemSpeech": true]))
-        let neural = try XCTUnwrap(replaced.registry?.get(id: "local.onnx.speech.apple:articulino"))
+        let neural = try XCTUnwrap(replaced.registry?.get(id: "local.coreai.speech.apple:articulino"))
         let host = DefaultHostServices.make()
         let beforeClose = await neural.capabilities(host: host)
         XCTAssertNotEqual(beforeClose.reason, "runtime closed")
@@ -323,7 +248,7 @@ final class IndeRunCapacitorSpeechTests: XCTestCase {
         XCTAssertTrue(replacedProviders.isEmpty)
         let providers = try await bridge.checkCapabilities()["providers"] as? [[String: Any]] ?? []
         XCTAssertTrue(providers.contains { $0["providerId"] as? String == "apple_system_speech" })
-        XCTAssertFalse(providers.contains { $0["providerId"] as? String == "local.onnx.speech.apple:articulino" })
+        XCTAssertFalse(providers.contains { $0["providerId"] as? String == "local.coreai.speech.apple:articulino" })
     }
 
     // MARK: - Wire shapes (contracts are Codable)

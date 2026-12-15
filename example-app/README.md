@@ -157,6 +157,9 @@ not reload the neural model.
   `voices-lab:articulino-de-en-int8` = neural provider, then system provider, and runs `prepare()`
   with progress. The provider verifies each file's sha256 there; a mismatch is printed as a failed
   item with its reason. The voice picker then lists the neural voices from `listVoices()`.
+  On iOS the entry runs on the default `onnx` runtime, so the generated app has to opt into ONNX
+  first (the `inderun-onnx-swift` package and `IndeRunCapacitorOnnx.install` in `AppDelegate.swift`,
+  see the root README, "ONNX on iOS"); without it, *Prepare* prints the `Unavailable` refusal.
 - Where the files go: `src/neural-package.ts` maps the catalog entry to a `ModelPackage` exactly as
   upstream's `catalog-to-package.json` pins it (`app_managed`, ref `voices-lab/<id>/<version>`). The
   engine resolves `app_managed` to Application Support on iOS and `context.filesDir` on Android, and

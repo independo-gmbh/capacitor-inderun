@@ -99,14 +99,14 @@ supports 15.0"*.
 
 ## Supported IndeRun Version
 
-This release tracks <!-- version:inderun-version -->**IndeRun 0.5.0**<!-- /version --> on all three platforms:
+This release tracks <!-- version:inderun-version -->**IndeRun 0.6.0**<!-- /version --> on all three platforms:
 
 <!-- version:supported-table -->
 | Platform | Artifact | Constraint |
 |----------|----------|------------|
-| Web      | `@independo/inderun-web`, `@independo/inderun-contracts` | `0.5.0` (exact) |
-| iOS      | `inderun` SwiftPM package | `.upToNextMinor(from: "0.5.0")` |
-| Android  | `app.independo.inderun:inderun-*` | `0.5.0` (exact) |
+| Web      | `@independo/inderun-web`, `@independo/inderun-contracts` | `0.6.0` (exact) |
+| iOS      | `inderun` SwiftPM package | `.upToNextMinor(from: "0.6.0")` |
+| Android  | `app.independo.inderun:inderun-*` | `0.6.0` (exact) |
 <!-- /version -->
 
 <!-- version:pin-policy -->
@@ -115,7 +115,27 @@ The npm and Maven pins are exact and bumped together with the SwiftPM pin — a 
 
 This package versions **independently** of the IndeRun monorepo under plain semver — the numbers are
 unrelated, and this bridge's own version says nothing about which IndeRun release it wraps. Read that
-off the table above.
+off the table above, or off this one:
+
+| `@independo/capacitor-inderun` | IndeRun |
+|--------------------------------|---------|
+| 1.4.x                          | 0.6.x   |
+| 1.3.x                          | 0.5.x   |
+
+### Migrating from 1.3 to 1.4
+
+IndeRun 0.6 took ONNX Runtime out of its Swift package (the upstream
+`microsoft/onnxruntime-swift-package-manager` returns 404, and SwiftPM resolves every dependency of
+a package an app adds; see [independo-gmbh/inderun#313](https://github.com/independo-gmbh/inderun/issues/313)).
+So 1.4 no longer links ONNX Runtime on iOS. Nothing changes on Android and the web, and nothing
+changes on iOS for apps that configure neither `onnx` nor `neuralSpeech`, or only `neuralSpeech`
+entries with `runtime: "coreai"`.
+
+On iOS, `configure()` now rejects an `onnx` entry, and a `neuralSpeech` entry on the `onnx` runtime
+(the default when `runtime` is left out), with an `Unavailable` error until the app opts in: add the
+`inderun-onnx-swift` package and install the factories, as [ONNX on iOS](#onnx-on-ios) shows. The
+entries are refused rather than dropped, so a missing opt-in shows up at `configure()`, not as a
+provider that never answers.
 
 ## Usage
 
@@ -302,7 +322,8 @@ for await (const event of preparation.events) {
 
 `neuralSpeech` registers one provider per entry, with id
 `local.onnx.speech.<apple|android|web>:<modelPackage.id>` unless the entry sets `id`. Its `runtime`
-defaults to `"onnx"`. `runtime: "coreai"` runs a Core AI package on **iOS 27+** (id
+defaults to `"onnx"`, which on iOS needs the app to link ONNX Runtime itself (see
+[ONNX on iOS](#onnx-on-ios)). `runtime: "coreai"` runs a Core AI package on **iOS 27+** (id
 `local.coreai.speech.apple:<modelPackage.id>`); on older iOS the provider reports itself unavailable
 and routing skips it, and `configure()` refuses `"coreai"` on Android and the web. `autoDownload`
 (default off) lets `prepare()` start that provider's download on its own, and `prepare({ allowDownload: true })`
@@ -345,8 +366,9 @@ const result = await inderun.run({
 ```
 <!-- /snippet -->
 
-On iOS and Android it registers ONNX Runtime's provider (id `local.onnx.genai.apple` or
-`local.onnx.genai.android` unless the options set `id`). The model files have to be on the device
+On Android it registers ONNX Runtime's provider (id `local.onnx.genai.android` unless the options
+set `id`). On iOS the app links ONNX Runtime and builds that provider itself (id
+`local.onnx.genai.apple` in the factory below); see [ONNX on iOS](#onnx-on-ios). The model files have to be on the device
 already, and the plugin downloads nothing: `modelPackage.source.sourceType` is `app_managed` (the
 app's storage under `source.ref`: Application Support on iOS, `context.filesDir` on Android),
 `filesystem` (an absolute path) or `bundled`. The same applies to `neuralSpeech` packages. The
@@ -359,6 +381,55 @@ so cannot cross a JSON bridge hop: only the default Transformers.js runtime is r
 through `configure()`, never the fixture runtime the upstream demos use offline. Register it
 only when the weights are there; a provider that cannot load turns a clean routing refusal
 into a provider error.
+
+### ONNX on iOS
+
+The plugin does not link ONNX Runtime on iOS. Its provider family lives in the separate
+[`inderun-onnx-swift`](https://github.com/independo-gmbh/inderun-onnx-swift) package, kept out of the
+IndeRun Swift package so that an outage of ONNX Runtime's own package only breaks the apps that opted
+into it. An app that configures `onnx`, or `neuralSpeech` on the default `onnx` runtime, opts in.
+
+> **Not released yet.** `inderun-onnx-swift` has no tag while
+> `microsoft/onnxruntime-swift-package-manager` returns 404: SwiftPM cannot resolve the package
+> without it. Until then the only way in is a branch dependency on `main`, which resolves only where
+> SwiftPM can still fetch ONNX Runtime (a mirror or a warm cache); the package's README tracks the
+> state. Core AI speech (`runtime: "coreai"`) and the system providers need none of this.
+
+
+1. Add `https://github.com/independo-gmbh/inderun-onnx-swift.git` to the app target in Xcode (File >
+   Add Package Dependencies…, product `IndeRunOnnxProviders`). Not in `CapApp-SPM/Package.swift`:
+   the Capacitor CLI regenerates that file on every sync.
+2. Install the factories before JavaScript calls `configure()`, for example in the `AppDelegate`:
+
+```swift
+import IndeRunCapacitorPlugin
+import IndeRunOnnxProviders
+
+func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+    IndeRunCapacitorOnnx.install(
+        // One call per `onnx` entry, with its id, model package and timeout.
+        text: { options in
+            let provider = OnnxRuntimeAppleProvider(
+                options: OnnxProviderOptions(
+                    id: options.id ?? OnnxRuntimeAppleProvider.defaultId,
+                    modelPackage: options.modelPackage,
+                    timeout: options.timeout
+                )
+            )
+            return IndeRunCapacitorOnnx.OwnedProvider(provider: provider, close: { await provider.close() })
+        },
+        // One call per `neuralSpeech` entry on the `onnx` runtime.
+        speech: { OnnxNeuralSpeechRuntime() }
+    )
+    return true
+}
+```
+
+This is what the plugin itself built before 1.4. Install only the factory you need; the other kind
+of entry stays refused. The plugin still owns what the factories return: it closes the provider and
+the runtime after the engine they belong to, on the next `configure()`, on `close()` and on plugin
+teardown. Without the matching factory, `configure()` rejects with an `Unavailable` error that names
+this section.
 
 ## Allow a cloud route
 
@@ -506,7 +577,8 @@ things are specific to reaching them through a bridge:
 Each `configure()` builds **one engine** that every later call uses until the next `configure()`.
 Artifacts belong to that engine, and a provider that loads a model keeps it loaded there, which is
 why it is not rebuilt per call. A new `configure()` replaces the engine and closes the previous one
-(see `close()` above), then releases the speech providers, ONNX text providers and loaded models the plugin built for it,
+(see `close()` above), then releases the speech providers, ONNX text providers and loaded models the plugin built for it
+(on iOS, including what the app's `IndeRunCapacitorOnnx` factories returned),
 resolving once both have finished; a configuration that fails validation leaves the previous engine
 in place. Plugin teardown does the same without waiting. The native plugin holds one engine at a time, so
 handles that configure differently replace each other's engine.
@@ -553,7 +625,7 @@ when the runtime has nothing to add: absence means *inherit the static declarati
   `systemSpeech`, `neuralSpeech` or `openAI`. No browser text provider streams, so a
   `local_required` **stream** of text in a browser is refused at routing time, while a
   `local_required` **run** can be served on-device.
-- iOS always registers the Apple on-device provider. It adds one OpenAI target per configured model, the ONNX text provider, the system speech provider and the neural speech providers when you configure them.
+- iOS always registers the Apple on-device provider. It adds one OpenAI target per configured model, the ONNX text provider, the system speech provider and the neural speech providers when you configure them; the ONNX text provider and neural speech on the `onnx` runtime need the app's [ONNX opt-in](#onnx-on-ios).
 - Android always registers the ML Kit on-device provider. It adds the same optional providers as iOS.
 - Apple Foundation Models and ML Kit GenAI stream on-device. ONNX Runtime text models do not.
 - Keep credentials behind `authContextRef`. That keeps a secret out of the request payload and out
@@ -577,6 +649,8 @@ when the runtime has nothing to add: absence means *inherit the static declarati
   already, put there by your app. A neural voice package that fails its checksum is not loaded.
 - **One engine at a time on native.** Handles that configure differently replace each other's engine.
 - Core AI speech needs iOS 27 or later. Below that the provider reports itself unavailable.
+- **ONNX on iOS is an opt-in** that needs the not-yet-released `inderun-onnx-swift` package; see
+  [ONNX on iOS](#onnx-on-ios).
 - An unrecognized `StreamEvent.type` is passed through untouched rather than rejected, so a
   consumer built against an older contract revision keeps working when a newer one adds an
   event type. Ignore what you do not recognize.
