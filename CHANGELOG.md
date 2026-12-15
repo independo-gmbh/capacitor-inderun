@@ -1,3 +1,26 @@
+## [1.4.0](https://github.com/independo-gmbh/capacitor-inderun/compare/v1.3.0...v1.4.0) (2026-12-15)
+
+### ⚠ BREAKING CHANGES
+
+* **deps:** iOS no longer links ONNX Runtime by default; apps that configure onnx or neural speech with runtime "onnx" on iOS must add inderun-onnx-swift and install the IndeRunCapacitorOnnx factories.
+
+### Features 🚀
+
+* **ios:** opt-in ONNX factories for apps that link inderun-onnx-swift ([1bcb4eb](https://github.com/independo-gmbh/capacitor-inderun/commit/1bcb4eb85614998dc4a256bfc74310a318cb125f))
+
+### Bug Fixes 🛠️
+
+* **deps:** pin inderun 0.6.0 and drop IndeRunOnnxProviders from the iOS package ([4a01b16](https://github.com/independo-gmbh/capacitor-inderun/commit/4a01b16697ece997f849a12810703a84241e6033)), closes [independo-gmbh/inderun#313](https://github.com/independo-gmbh/inderun/issues/313)
+
+### Documentation 📚
+
+* ONNX on iOS opt-in and 1.4 migration ([1bcf517](https://github.com/independo-gmbh/capacitor-inderun/commit/1bcf5177b6d2849e18e45ff1db8a77cffa9a6eb2))
+* open the README with the IndeRun icon header and the launch tagline ([408b292](https://github.com/independo-gmbh/capacitor-inderun/commit/408b292bb8aa118ed1b46ba83902c985aa4d4d2a))
+
+### Miscellaneous Chores 🛠️
+
+* **github:** add a device report issue template ([7d3dd3e](https://github.com/independo-gmbh/capacitor-inderun/commit/7d3dd3e03c7876172379f308b368f201474db935))
+
 ## [1.3.0](https://github.com/independo-gmbh/capacitor-inderun/compare/v1.2.0...v1.3.0) (2026-11-11)
 
 ### ⚠ BREAKING CHANGES
