@@ -31,7 +31,10 @@
   surface, `IndeRunCapacitorBridge.swift` bridges to the native IndeRun Swift package,
   `IndeRunCapacitorStreamRegistry.swift` is the iOS counterpart of the Kotlin registry,
   `IndeRunCapacitorOnnx.swift` is the public opt-in hook through which an app that links
-  `inderun-onnx-swift` installs the ONNX text provider and neural speech runtime factories). The SwiftPM
+  `inderun-onnx-swift` installs the ONNX text provider and neural speech runtime factories). Raw request
+  validation runs before decoding: `TaskRequestEntry.kt` in
+  `android/src/main/kotlin/app/independo/inderun/capacitor/` (the Kotlin entry point, used by
+  `IndeRunSerializer.kt`) and `decodeTaskRequest` in `IndeRunCapacitorBridge.swift`. The SwiftPM
   manifest is `Package.swift`. It does **not** depend on ONNX Runtime: inderun 0.6 moved
   `IndeRunOnnxProviders` into the separate `inderun-onnx-swift` package (independo-gmbh/inderun#313),
   so an `onnx` entry or neural speech on the `onnx` runtime without an installed factory makes
@@ -39,6 +42,8 @@
   dependency here; Android and the web still link ONNX themselves.
 - Tests: `src/*.test.ts` (Vitest), `android/src/test/` (JVM unit tests), `ios/Tests/` (Swift
   Testing/XCTest). Build output goes to `dist/` — do not edit or commit it.
+- `test-fixtures/` holds contract fixtures vendored from the inderun repo (one copy, provenance in its README),
+  shared by the Vitest conformance test and the Android and iOS tests. Not published.
 - `example-app/` is an unpublished Capacitor app for device smoke-testing streaming. It is excluded
   from the npm package by the `files` allowlist, from SwiftPM by the explicit target paths, and from
   CI because every job is root-scoped. Do **not** add it to `pnpm-workspace.yaml`: that file has no
@@ -69,6 +74,11 @@
 - `pnpm verify:web` / `verify:android` / `verify:ios` — platform build verification (`tsc`, Gradle
   `assembleDebug`, `swift build` respectively). Android/iOS verification require the Android
   SDK/NDK and Xcode toolchains locally.
+- Local-artifact mode (opt-in, for pins that name an unreleased IndeRun; steps in `CONTRIBUTING.md`):
+  `INDERUN_LOCAL_TARBALLS=<dir> pnpm install --config.pnpmfile=scripts/inderun-local.pnpmfile.cjs --config.lockfile=false`
+  (then `export pnpm_config_verify_deps_before_run=false`), `pnpm test:android -PinderunLocal`,
+  `INDERUN_LOCAL_PATH=<inderun checkout> pnpm test:ios --skip-update`. Inert unless switched on; never
+  commit what it produces (`file:` specifiers, tarballs, local paths, a local `Package.resolved`).
 
 ## Coding Style & Naming Conventions
 - TypeScript is `strict` with `NodeNext` module resolution (see `tsconfig.json`); source files use
