@@ -1,6 +1,6 @@
 {
   "name": "@independo/capacitor-inderun",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "On-device AI for the devices your users actually have. One Capacitor API for iOS, Android and the web: Apple Foundation Models, Gemini Nano, ONNX models and system or neural voices. Cloud only when you allow it. MIT.",
   "license": "MIT",
   "homepage": "https://inderun.dev/docs/getting-started/capacitor",

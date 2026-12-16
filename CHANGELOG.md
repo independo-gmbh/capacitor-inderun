@@ -1,3 +1,26 @@
+## [1.5.0](https://github.com/independo-gmbh/capacitor-inderun/compare/v1.4.0...v1.5.0) (2026-12-16)
+
+### ⚠ BREAKING CHANGES
+
+* **bridge:** A request with any field outside the 1.1 schema, an inline
+secret, or a non-object payload is now refused with an Internal validation
+error (details.validationIssues) before it reaches native code. The iOS and
+Android bridges previously dropped unknown fields silently. stream() reports a
+validation refusal as a rejected promise. Web validation errors carry no
+runId.
+* **deps:** the bridge speaks IndeRun contract 1.1 only and
+requires IndeRun 0.7 on every platform. Requests with schemaVersion
+"1.0" are refused; send "1.1".
+
+### Features 🚀
+
+* **bridge:** validate raw task requests before native code and carry speech controls ([f1c1ea8](https://github.com/independo-gmbh/capacitor-inderun/commit/f1c1ea8400007be8b94dbf8d316a451469c2b371)), closes [independo-gmbh/inderun#250](https://github.com/independo-gmbh/inderun/issues/250)
+* **deps:** track inderun 0.7.0 and contract 1.1 ([27d52bd](https://github.com/independo-gmbh/capacitor-inderun/commit/27d52bda4377f08e4b51a5befbca2a96327fc25f))
+
+### Documentation 📚
+
+* speech controls example and example-app smoke buttons ([67f2446](https://github.com/independo-gmbh/capacitor-inderun/commit/67f24468e759cbc498efb4c343e0ca1ad495107a))
+
 ## [1.4.0](https://github.com/independo-gmbh/capacitor-inderun/compare/v1.3.0...v1.4.0) (2026-12-15)
 
 ### ⚠ BREAKING CHANGES
