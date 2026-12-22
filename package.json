@@ -76,7 +76,7 @@
     "verify:ios": "swift build"
   },
   "dependencies": {
-    "@capacitor/core": "^8.0.0",
+    "@capacitor/core": "^9.2.0",
     "@independo/inderun-contracts": "0.7.0",
     "@independo/inderun-web": "0.7.0"
   },
@@ -92,6 +92,6 @@
     "vitest": "^5.0.2"
   },
   "peerDependencies": {
-    "@capacitor/core": "^8.0.0"
+    "@capacitor/core": "^9.2.0"
   }
 }
