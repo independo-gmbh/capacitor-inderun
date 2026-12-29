@@ -5,7 +5,7 @@ buildscript {
         // on the buildscript classpath (without applying org.jetbrains.kotlin.android,
         // which would register competing compile tasks) elevates the version AGP's
         // built-in Kotlin compilation actually resolves and uses.
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.5.0")
     }
 }
 
@@ -42,7 +42,7 @@ dependencies {
     compileOnly("com.capacitorjs:core:8.0.0")
     testImplementation("com.capacitorjs:core:8.0.0")
     implementation("androidx.appcompat:appcompat:1.8.0")
-    implementation("androidx.core:core-ktx:1.19.1")
+    implementation("androidx.core:core-ktx:1.20.0")
     implementation("app.independo.inderun:inderun-contracts:0.7.0")
     implementation("app.independo.inderun:inderun-core:0.7.0")
     implementation("app.independo.inderun:inderun-kotlin:0.7.0")
